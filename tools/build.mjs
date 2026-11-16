@@ -30,6 +30,14 @@ const scriptSrcs = [...index.matchAll(/<script src="([^"]+)"><\/script>/g)].map(
   // 검증이 끝나지 않은 파일은 PREP_EXCLUDE="js/a.js,js/b.js" 로 빼고 빌드할 수 있다
   .filter(p => !(process.env.PREP_EXCLUDE || '').split(',').includes(p) || (console.warn('제외(검증 대기):', p), false));
 const js = scriptSrcs.map(p => `/* ${p} */\n` + read(p));
+// 서버 저장(학습 기록 동기화)용 GitHub 토큰: src/.sync-token 또는 PREP_SYNC_TOKEN. 암호문 안에만 들어간다.
+const tokenFile = join(SRC, '.sync-token');
+const syncToken = (process.env.PREP_SYNC_TOKEN || (existsSync(tokenFile) ? readFileSync(tokenFile, 'utf8') : '')).trim();
+if (syncToken) {
+  const repo = process.env.PREP_SYNC_REPO || 'Zel-da/JW_TEST_DATA';
+  js.unshift(`window.__SYNC__ = ${JSON.stringify({ repo, token: syncToken })};`);
+  console.log('서버 저장 연결:', repo);
+} else console.warn('서버 저장 토큰 없음: 서버 저장 기능은 꺼진 상태로 빌드');
 const css = read('css/style.css');
 const site = JSON.stringify({ v: 1, builtAt: new Date().toISOString(), css, body, js });
 
