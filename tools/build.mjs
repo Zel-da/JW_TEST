@@ -50,6 +50,8 @@ if (existsSync(join(SRC, 'bgm.m4a'))) {
   }
   js.unshift(`window.__BGM__ = ${JSON.stringify({ url: 'bgm.bin?v=' + meta.v, key: meta.key, iv: meta.iv })};`);
 }
+// 관리자용 내려받기 파일: tools/pack-file.mjs 로 만든 file.bin 의 정보
+if (existsSync(join(SRC, '.file.json')) && existsSync(join(ROOT, 'file.bin'))) js.unshift(`window.__FILE__ = ${readFileSync(join(SRC, '.file.json'), 'utf8')};`);
 const css = read('css/style.css');
 const site = JSON.stringify({ v: 1, builtAt: new Date().toISOString(), css, body, js });
 

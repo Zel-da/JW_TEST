@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>파일 내려받기</title>
+<style>
+:root{color-scheme:light dark}body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:20px;box-sizing:border-box;font:17px/1.6 'Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;background:#f3f6f2;color:#17241c}
+main{width:100%;max-width:420px;background:#fff;border:1px solid #d6e0d7;border-radius:16px;padding:24px;box-sizing:border-box}h1{font-size:20px;margin:0 0 8px}p{margin:0 0 16px;overflow-wrap:anywhere;word-break:keep-all}
+a{display:block;text-align:center;padding:14px;border-radius:12px;background:#237a4b;color:#fff;font-weight:700;text-decoration:none}a[hidden],small[hidden]{display:none!important}small{display:block;margin-top:14px;color:#5d6d63}
+@media(prefers-color-scheme:dark){body{background:#101612;color:#e3ebe5}main{background:#18201b;border-color:#2a352e}a{background:#52c084;color:#0d1a12}small{color:#95a59b}}
+</style></head><body><main><h1 id="t">파일을 준비하고 있어요</h1><p id="p" role="status">잠시만 기다려 주세요.</p><a id="a" hidden>내려받기</a><small id="s" hidden>저절로 받아지지 않으면 위 버튼을 누르세요. 카카오톡 같은 앱 안에서 열었다면 사파리나 크롬으로 열어 주세요.</small></main>
+<script>
+(async () => {
+  const $ = i => document.getElementById(i), say = (t, p) => { $('t').textContent = t; $('p').textContent = p; };
+  try {
+    const h = location.hash.slice(1).replace(/-/g, '+').replace(/_/g, '/');
+    if (h.length < 43) return say('주소가 잘못됐어요', 'QR을 다시 찍어 주세요.');
+    const key = await crypto.subtle.importKey('raw', Uint8Array.from(atob(h), c => c.charCodeAt(0)), 'AES-GCM', false, ['decrypt']);
+    const r = await fetch('file.bin', { cache: 'no-cache' }); if (!r.ok) throw 0;
+    const b = new Uint8Array(await r.arrayBuffer());
+    let d; try { d = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, key, b.subarray(12))); } catch (e) { return say('열 수 없는 QR이에요', '파일이 바뀌었을 수 있어요. 새 QR을 받아 주세요.'); }
+    const n = d[0] * 256 + d[1], name = new TextDecoder().decode(d.subarray(2, 2 + n)), body = d.subarray(2 + n);
+    $('a').href = URL.createObjectURL(new Blob([body], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }));
+    $('a').download = name; $('a').hidden = $('s').hidden = false;
+    say('파일이 준비됐어요', name + ' (' + (body.length / 1048576).toFixed(1) + 'MB)');
+    $('a').click();
+  } catch (e) { say('받지 못했어요', '인터넷 연결을 확인하고 새로고침해 주세요.'); }
+})();
+</script></body></html>
