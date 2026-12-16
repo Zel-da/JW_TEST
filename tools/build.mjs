@@ -7,7 +7,7 @@
 // - 암호화: PBKDF2-SHA256(비밀번호, salt, ITERATIONS) → AES-256-GCM
 // - salt 는 src/.salt 에 한 번 만들어 재사용한다. 비밀번호가 같으면 태블릿에 기억된 키가 다음 배포에도 그대로 동작한다.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { randomBytes, webcrypto } from 'node:crypto';
+import { randomBytes, webcrypto, createHash, createCipheriv } from 'node:crypto';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -38,6 +38,18 @@ if (syncToken) {
   js.unshift(`window.__SYNC__ = ${JSON.stringify({ repo, token: syncToken })};`);
   console.log('서버 저장 연결:', repo);
 } else console.warn('서버 저장 토큰 없음: 서버 저장 기능은 꺼진 상태로 빌드');
+// 연출 배경음악: src/bgm.m4a 를 무작위 키로 암호화해 bgm.bin 으로 따로 둔다(필요할 때만 내려받음). 키는 암호문 안에만 들어간다.
+if (existsSync(join(SRC, 'bgm.m4a'))) {
+  const audio = readFileSync(join(SRC, 'bgm.m4a')), hash = createHash('sha256').update(audio).digest('hex'), metaFile = join(SRC, '.bgm.json');
+  let meta = existsSync(metaFile) ? JSON.parse(readFileSync(metaFile, 'utf8')) : {};
+  if (meta.hash !== hash || !existsSync(join(ROOT, 'bgm.bin'))) {
+    const k = randomBytes(32), n = randomBytes(12), c = createCipheriv('aes-256-gcm', k, n);
+    writeFileSync(join(ROOT, 'bgm.bin'), Buffer.concat([c.update(audio), c.final(), c.getAuthTag()]));
+    meta = { hash, key: k.toString('base64'), iv: n.toString('base64'), v: Date.now().toString(36) };
+    writeFileSync(metaFile, JSON.stringify(meta));
+  }
+  js.unshift(`window.__BGM__ = ${JSON.stringify({ url: 'bgm.bin?v=' + meta.v, key: meta.key, iv: meta.iv })};`);
+}
 const css = read('css/style.css');
 const site = JSON.stringify({ v: 1, builtAt: new Date().toISOString(), css, body, js });
 
