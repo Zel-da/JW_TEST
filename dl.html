@@ -18,7 +18,7 @@ a{display:block;text-align:center;padding:14px;border-radius:12px;background:#23
     const b = new Uint8Array(await r.arrayBuffer());
     let d; try { d = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, key, b.subarray(12))); } catch (e) { return say('열 수 없는 QR이에요', '파일이 바뀌었을 수 있어요. 새 QR을 받아 주세요.'); }
     const n = d[0] * 256 + d[1], name = new TextDecoder().decode(d.subarray(2, 2 + n)), body = d.subarray(2 + n);
-    $('a').href = URL.createObjectURL(new Blob([body], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }));
+    $('a').href = URL.createObjectURL(new Blob([body], { type: /\.pdf$/i.test(name) ? 'application/pdf' : /\.pptx$/i.test(name) ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation' : 'application/octet-stream' }));
     $('a').download = name; $('a').hidden = $('s').hidden = false;
     say('파일이 준비됐어요', name + ' (' + (body.length / 1048576).toFixed(1) + 'MB)');
     $('a').click();
